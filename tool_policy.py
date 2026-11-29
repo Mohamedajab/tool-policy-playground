@@ -12,10 +12,13 @@ def load_json(path: Path):
 
 
 def validate_policy(policy: dict) -> None:
-    if policy.get("default") != "deny" or not isinstance(policy.get("rules"), list):
+    if (not isinstance(policy, dict) or policy.get("default") != "deny"
+            or not isinstance(policy.get("rules"), list)):
         raise ValueError("policy needs default=deny and a rules list")
     for rule in policy["rules"]:
-        if rule.get("effect") not in {"allow", "deny"}:
+        if not isinstance(rule, dict):
+            raise ValueError("each rule must be a JSON object")
+        if rule.get("effect") not in ("allow", "deny"):
             raise ValueError("rule effect must be allow or deny")
         if not all(isinstance(rule.get(key), str) for key in ("id", "action", "resource")):
             raise ValueError("rules need string id, action and resource")
@@ -23,6 +26,8 @@ def validate_policy(policy: dict) -> None:
 
 def decide(policy: dict, request: dict) -> dict:
     validate_policy(policy)
+    if not isinstance(request, dict):
+        raise ValueError("request needs string action and resource")
     action, resource = request.get("action"), request.get("resource")
     if not isinstance(action, str) or not isinstance(resource, str):
         raise ValueError("request needs string action and resource")
